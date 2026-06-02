@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ResumeAI | Elite ATS Resume Builder & Career Optimizer</title>
+  <link rel="stylesheet" href="styles.css">
+  
+  <!-- SaaS Dependencies -->
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-client.js"></script>
+</head>
+<body>
+
+  <!-- Global Toast Alert Portal -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Database Connection Setup Wizard Modal -->
+  <div id="db-setup-modal" class="modal-overlay" style="display: none;">
+    <div class="modal-card">
+      <h2>🔌 Connect your Database</h2>
+      <p class="modal-subtitle">Connect ResumeAI to your own Supabase instance. If you don't have one, it takes 2 minutes to create a free database at <a href="https://supabase.com" target="_blank" style="color: hsl(var(--secondary)); font-weight: 600;">supabase.com</a>.</p>
+      
+      <div class="form-group">
+        <label for="setup-db-url">Supabase Project URL *</label>
+        <input type="text" id="setup-db-url" placeholder="https://your-project.supabase.co">
+      </div>
+      <div class="form-group">
+        <label for="setup-db-key">Supabase Public Anon Key *</label>
+        <input type="password" id="setup-db-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
+      </div>
+      
+      <div class="modal-buttons">
+        <button class="btn btn-teal" id="btn-save-setup">Connect Database</button>
+      </div>
+      <div class="setup-instructions">
+        <span style="font-size: 0.75rem; color: hsl(var(--text-muted)); font-weight: 500;">Tip: These keys are saved securely in your local browser storage.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Authentication View -->
+  <div id="auth-view" class="auth-container" style="display: none;">
+    
+    <!-- Sign In Panel -->
+    <div class="auth-card" id="login-card">
+      <div class="auth-logo">
+        <div class="logo-icon small">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+          </svg>
+        </div>
+        <span class="logo-text">Resume<span style="color: hsl(var(--secondary)); font-weight: 800;">AI</span></span>
+      </div>
+      <h2>Welcome Back</h2>
+      <p class="auth-subtitle">Sign in to manage and optimize your resumes</p>
+      
+      <form id="login-form">
+        <div class="form-group">
+          <label for="login-email">Email Address *</label>
+          <input type="email" id="login-email" required placeholder="name@company.com">
+        </div>
+        <div class="form-group">
+          <div style="display: flex; justify-content: space-between;">
+            <label for="login-password">Password *</label>
+            <a href="#" class="auth-link" id="goto-forgot">Forgot password?</a>
+          </div>
+          <input type="password" id="login-password" required placeholder="••••••••">
+        </div>
+        <button type="submit" class="btn btn-primary full-width" id="btn-login-submit">Sign In</button>
+      </form>
+      <div class="auth-footer">
+        Don't have an account? <a href="#" class="auth-link" id="goto-register">Create Account</a>
+      </div>
+    </div>
+
+    <!-- Sign Up Panel -->
+    <div class="auth-card" id="register-card" style="display: none;">
+      <div class="auth-logo">
+        <div class="logo-icon small">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+          </svg>
+        </div>
+        <span class="logo-text">Resume<span style="color: hsl(var(--secondary)); font-weight: 800;">AI</span></span>
+      </div>
+      <h2>Create Account</h2>
+      <p class="auth-subtitle">Start building interview-ready resumes today</p>
+      
+      <form id="register-form">
+        <div class="form-group">
+          <label for="register-name">Full Name *</label>
+          <input type="text" id="register-name" required placeholder="Alex Mercer">
+        </div>
+        <div class="form-group">
+          <label for="register-email">Email Address *</label>
+          <input type="email" id="register-email" required placeholder="name@company.com">
+        </div>
+        <div class="form-group">
+          <label for="register-password">Password *</label>
+          <input type="password" id="register-password" required placeholder="At least 6 characters">
+        </div>
+        <button type="submit" class="btn btn-teal full-width" id="btn-register-submit">Create Account</button>
+      </form>
+      <div class="auth-footer">
+        Already have an account? <a href="#" class="auth-link" id="goto-login">Sign In</a>
+      </div>
+    </div>
+
+    <!-- Reset Password Panel -->
+    <div class="auth-card" id="forgot-card" style="display: none;">
+      <div class="auth-logo">
+        <div class="logo-icon small">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+          </svg>
+        </div>
+        <span class="logo-text">Resume<span style="color: hsl(var(--secondary)); font-weight: 800;">AI</span></span>
+      </div>
+      <h2>Reset Password</h2>
+      <p class="auth-subtitle">Enter your email and we'll send a password reset link</p>
+      
+      <form id="forgot-form">
+        <div class="form-group">
+          <label for="forgot-email">Email Address *</label>
+          <input type="email" id="forgot-email" required placeholder="name@company.com">
+        </div>
+        <button type="submit" class="btn btn-primary full-width" id="btn-forgot-submit">Send Reset Link</button>
+      </form>
+      <div class="auth-footer">
+        Back to <a href="#" class="auth-link" id="goto-login-forgot">Sign In</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- SaaS Dashboard View -->
+  <div id="dashboard-view" class="saas-dashboard" style="display: none;">
+    <!-- Dashboard Header -->
+    <header class="saas-header">
+      <div class="logo-container">
+        <div class="logo-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+          </svg>
+        </div>
+        <div>
+          <span class="logo-text">Resume<span style="color: hsl(var(--secondary)); font-weight: 800;">AI</span></span>
+          <span class="logo-badge">PRO SaaS</span>
+        </div>
+      </div>
+      
+      <div class="header-user-profile">
+        <div class="profile-details-mini">
+          <span class="profile-name-val" id="header-user-fullname">Loading...</span>
+          <span class="profile-email-val" id="header-user-email">...</span>
+        </div>
+        <div class="avatar-container">
+          <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=80&q=80" id="header-user-avatar" class="user-avatar" alt="Avatar">
+        </div>
+        <button class="btn btn-secondary btn-small" id="btn-logout">
+          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+          Log Out
+        </button>
+      </div>
+    </header>
+
+    <!-- Dashboard Main Content Grid -->
+    <main class="saas-main">
+      <!-- Grid Column 1: Analytics and Resumes -->
+      <div class="saas-content-left">
+        <!-- Analytics Summary Cards -->
+        <section class="saas-stats-grid">
+          <!-- Card 1: Resumes Count -->
+          <div class="stat-card-saas">
+            <div class="stat-icon-wrapper purple">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+            </div>
+            <div class="stat-text-saas">
+              <span class="stat-num" id="stat-resumes-count">0</span>
+              <span class="stat-lbl">Active Resumes</span>
+            </div>
+          </div>
+
+          <!-- Card 2: Latest ATS Score -->
+          <div class="stat-card-saas">
+            <div class="stat-icon-wrapper teal">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            </div>
+            <div class="stat-text-saas">
+              <span class="stat-num" id="stat-ats-score">0</span>
+              <span class="stat-lbl">Best ATS Score</span>
+            </div>
+          </div>
+
+          <!-- Card 3: Saved Jobs Tracker -->
+          <div class="stat-card-saas">
+            <div class="stat-icon-wrapper amber">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+            </div>
+            <div class="stat-text-saas">
+              <span class="stat-num" id="stat-jobs-count">0</span>
+              <span class="stat-lbl">Saved Jobs</span>
+            </div>
+          </div>
+
+          <!-- Card 4: Resume Completion Indicator -->
+          <div class="stat-card-saas">
+            <div class="stat-icon-wrapper emerald">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+            </div>
+            <div class="stat-text-saas">
+              <span class="stat-num" id="stat-completeness">0%</span>
+              <span class="stat-lbl">Profile Complete</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Resume Management Section -->
+        <section class="dashboard-list-card">
+          <div class="card-header-saas">
+            <div>
+              <h3>My Saved Resumes</h3>
+              <span class="section-subtitle-saas">Build or duplicate resumes tuned for specific roles</span>
+            </div>
+            <button class="btn btn-teal btn-small" id="btn-create-resume">
+              + Create New Resume
+            </button>
+          </div>
+          <div class="resume-list-container" id="resumes-list-container">
+            <!-- Dynamically populated or skeleton loader -->
+            <div class="skeleton-loader">
+              <div class="skeleton-row"></div>
+              <div class="skeleton-row"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Cover Letters Section -->
+        <section class="dashboard-list-card">
+          <div class="card-header-saas">
+            <div>
+              <h3>Generated Cover Letters</h3>
+              <span class="section-subtitle-saas">Matched directly against your active profile specs</span>
+            </div>
+          </div>
+          <div class="resume-list-container" id="coverletters-list-container">
+            <div class="empty-state">No cover letters generated yet. Open a resume and use the Cover Letter generator tab!</div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Grid Column 2: Profile Settings and Jobs Tracker -->
+      <div class="saas-content-right">
+        <!-- Profile Card -->
+        <section class="dashboard-list-card">
+          <div class="card-header-saas">
+            <div>
+              <h3>My Career Profile</h3>
+              <span class="section-subtitle-saas">Global contact & social details</span>
+            </div>
+            <button class="btn btn-primary btn-small" id="btn-save-profile">Save Profile</button>
+          </div>
+          <div class="profile-card-body">
+            
+            <!-- Photo Upload Block -->
+            <div class="avatar-upload-block">
+              <div class="avatar-preview-wrapper" id="avatar-trigger-area">
+                <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=80&q=80" id="profile-avatar-preview" alt="Avatar">
+                <div class="avatar-upload-overlay">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                </div>
+              </div>
+              <div class="avatar-upload-info">
+                <span class="avatar-title">Profile Avatar</span>
+                <span class="avatar-desc">PNG, JPG formats (Max 2MB)</span>
+                <input type="file" id="profile-photo-input" accept="image/*" style="display: none;">
+                <button class="btn btn-secondary btn-small" id="btn-trigger-upload" type="button">Upload Image</button>
+              </div>
+            </div>
+
+            <!-- Profile Form Fields -->
+            <div class="form-group">
+              <label for="profile-fullname">Full Name *</label>
+              <input type="text" id="profile-fullname" placeholder="Alex Mercer">
+            </div>
+            <div class="form-group">
+              <label for="profile-linkedin">LinkedIn Profile URL</label>
+              <input type="url" id="profile-linkedin" placeholder="https://linkedin.com/in/alexmercer">
+            </div>
+            <div class="form-group">
+              <label for="profile-github">GitHub Profile URL</label>
+              <input type="url" id="profile-github" placeholder="https://github.com/alexmercer">
+            </div>
+            <div class="form-group">
+              <label for="profile-portfolio">Portfolio / Personal Website</label>
+              <input type="url" id="profile-portfolio" placeholder="https://alexmercer.dev">
+            </div>
+          </div>
+        </section>
+
+        <!-- Saved Jobs Tracker -->
+        <section class="dashboard-list-card">
+          <div class="card-header-saas">
+            <div>
+              <h3>Job Application Tracker</h3>
+              <span class="section-subtitle-saas">Align your resumes directly with jobs</span>
+            </div>
+            <button class="btn btn-secondary btn-small" id="btn-add-job-modal">
+              + Save Job
+            </button>
+          </div>
+          <div class="jobs-list-container" id="jobs-list-container">
+            <div class="empty-state">No jobs tracked yet. Save targeted job requirements here!</div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Track Job Opportunity Modal -->
+  <div id="job-setup-modal" class="modal-overlay" style="display: none;">
+    <div class="modal-card">
+      <h2>💼 Track Job Opportunity</h2>
+      <p class="modal-subtitle">Save the requirements to optimize your resumes.</p>
+      
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="job-title-input">Job Title *</label>
+          <input type="text" id="job-title-input" required placeholder="e.g. Senior Frontend Engineer">
+        </div>
+        <div class="form-group">
+          <label for="job-company-input">Company Name *</label>
+          <input type="text" id="job-company-input" required placeholder="e.g. Google">
+        </div>
+        <div class="form-group">
+          <label for="job-location-input">Location</label>
+          <input type="text" id="job-location-input" placeholder="e.g. San Francisco, CA (Hybrid)">
+        </div>
+        <div class="form-group">
+          <label for="job-url-input">Job Listing Link</label>
+          <input type="url" id="job-url-input" placeholder="https://careers.google.com/jobs/...">
+        </div>
+        <div class="form-group full-width">
+          <label for="job-status-input">Application Pipeline Status</label>
+          <select id="job-status-input">
+            <option value="Saved">Saved Opportunity</option>
+            <option value="Applied">Applied</option>
+            <option value="Interviewing">Interviewing</option>
+            <option value="Offer">Offer Received</option>
+            <option value="Rejected">Archived / Rejected</option>
+          </select>
+        </div>
+        <div class="form-group full-width">
+          <label for="job-desc-input">Job Listing Description (Keyword Match Parser)</label>
+          <textarea id="job-desc-input" placeholder="Paste the actual job listing text here..."></textarea>
+        </div>
+      </div>
+      
+      <div class="modal-buttons">
+        <button class="btn btn-secondary" id="btn-cancel-job">Cancel</button>
+        <button class="btn btn-teal" id="btn-save-job">Track Opportunity</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Primary Editor Workspace View (Enclosing the Original ResumeAI Workspace) -->
+  <div id="editor-view" style="display: none;">
+    
+    <!-- App Header -->
+    <header class="app-header">
+      <div class="logo-container">
+        <button class="btn btn-secondary btn-small" id="btn-editor-back">
+          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+          Back
+        </button>
+        <div class="logo-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+          </svg>
+        </div>
+        <div>
+          <span class="logo-text">Resume<span style="color: hsl(var(--secondary)); font-weight: 800;">AI</span></span>
+          <span class="logo-badge" id="editor-resume-title">My Resume</span>
+        </div>
+      </div>
+      
+      <div class="header-controls">
+        <span id="save-status-indicator" style="font-size: 0.8rem; color: hsl(var(--text-muted)); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 0.35rem;">
+          <span class="save-status-dot"></span> Saved
+        </span>
+        <span style="font-size: 0.8rem; color: hsl(var(--text-muted)); font-weight: 500;">Load Industry Preset:</span>
+        <select id="preset-selector" style="width: 170px; padding: 0.4rem 0.8rem; font-size: 0.85rem; background-color: hsl(var(--bg-card));">
+          <option value="none">-- Select Profile Preset --</option>
+          <option value="software-engineer">Software Engineer (Tech)</option>
+          <option value="product-manager">Product Manager (Product)</option>
+          <option value="data-analyst">Data Analyst (Analytics)</option>
+          <option value="devops-engineer">DevOps Engineer (IT/Cloud)</option>
+          <option value="uiux-designer">UI/UX Designer (Design)</option>
+          <option value="digital-marketer">Digital Marketer (Marketing)</option>
+          <option value="data-scientist">Data Scientist (Data Science)</option>
+          <option value="corporate-banker">Corporate Banker (Finance)</option>
+        </select>
+        <button class="btn btn-teal" id="export-pdf-btn">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          Export PDF
+        </button>
+      </div>
+    </header>
+
+    <!-- Dashboard Grid (Side-by-side Panel Workspace) -->
+    <main class="dashboard">
+      
+      <!-- Left Panel: Input Forms & ATS Analytics -->
+      <section class="control-panel">
+        
+        <!-- Real-time ATS Dashboard -->
+        <div class="analytics-card">
+          <div class="score-gauge-container">
+            <svg class="score-svg" viewBox="0 0 100 100">
+              <circle class="score-bg-ring" cx="50" cy="50" r="45"></circle>
+              <circle class="score-fill-ring" id="ats-score-ring" cx="50" cy="50" r="45"></circle>
+            </svg>
+            <div class="score-text">
+              <span class="score-number" id="ats-score-val">0</span>
+              <span class="score-label">Score</span>
+            </div>
+          </div>
+          <div class="analytics-info">
+            <div class="analytics-status" id="ats-score-status">Calculating...</div>
+            <div class="analytics-desc" id="ats-score-desc">Enter your target role and fill out details below to optimize your interview conversion rates.</div>
+          </div>
+        </div>
+
+        <!-- Live Optimization Tips and Keyword Analyzer -->
+        <div class="optimization-sections">
+          <div class="opt-card">
+            <h3>
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="hsl(var(--secondary))" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              ATS Keywords Check
+            </h3>
+            <div class="keyword-tag-container" id="keywords-container">
+              <div style="font-size: 0.75rem; color: hsl(var(--text-muted)); padding: 0.5rem 0;">Provide target job details to run live scanner.</div>
+            </div>
+          </div>
+          
+          <div class="opt-card">
+            <h3>
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="hsl(var(--primary))" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+              Key Optimizations
+            </h3>
+            <ul class="action-bullets" id="optimizations-bullets">
+              <li class="urgent">Missing Target Job Role specification</li>
+              <li>Incorporate high-impact action verbs (STAR Method)</li>
+              <li>Quantify results using metric percentages (%)</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Accordion Form Builder -->
+        <div class="accordion">
+          
+          <!-- Target Role & Job Description -->
+          <div class="accordion-item active">
+            <div class="accordion-header">
+              <div class="accordion-title">
+                <svg class="accordion-icon" viewBox="0 0 24 24" width="20" height="20"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                <span>Target Role & Optimizations</span>
+              </div>
+              <svg class="accordion-icon" viewBox="0 0 24 24" width="20" height="20"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg>
+            </div>
+            <div class="accordion-content">
+              <div class="form-group">
+                <label for="input-target-role">Target Job Role *</label>
+                <input type="text" id="input-target-role" placeholder="e.g. Senior Frontend Engineer, Technical Product Manager">
+              </div>
+              <div class="form-group">
+                <label for="input-job-desc">Job Description / Competencies (For Keyword Match)</label>
+                <textarea id="input-job-desc" placeholder="Paste the actual job listing here to let ResumeAI scan for missing skills and match relevant buzzwords..."></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- Personal Info -->
+          <div class="accordion-item">
+            <div class="accordion-header">
+              <div class="accordion-title">
+                <svg class="accordion-icon" viewBox="0 0 24 24" width="20" height="20"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                <span>Contact Information</span>
+              </div>
+              <svg class="accordion-icon" viewBox="0 0 24 24" width="20" height="20"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg>
+            </div>
+            <div class="accordion-content">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="input-fullname">Full Name *</label>
+                  <input type="text" id="input-fullname" placeholder="John Doe">
+                </div>
+                <div class="form-group">
+                  <label for="input-email">Email Address *</label>
+                  <input type="email" id="input-email" placeholder="john.doe@gmail.com">
+                </div>
+                <div class="form-group">
+                  <label for="input-phone">Phone Number *</label>
+                  <input type="tel" id="input-phone" placeholder="+1 (555) 019-2834">
+                </div>
+                <div class="form-group">
+                  <label for="input-location">Location (City, State/Country) *</label>
+                  <input type="text" id="input-location" placeholder="New York, NY">
+                </div>
+                <div class="form-group full-width">
+                  <label for="input-linkedin">LinkedIn URL / Portfolio Website</label>
+                  <input type="url" id="input-linkedin" placeholder="linkedin.com/in/johndoe">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Professional Summary -->
+          <div class="accordion-item">
+            <div class="accordion-header">
+              <div class="accordion-title">
+                <svg class="accordion-icon" viewBox="0 0 24 24" width="20" height="20"><path d="M14 17H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2zM19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>
+                <span>Professional Summary</span>
+              </div>
+              <svg class="accordion-icon" viewBox="0 0 24 24" width="20" height="20"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg>
+            </div>
+            <div class="accordion-content">
+              <div class="form-group">
+                <label for="input-summary">Bio Summary (3-5 sentences) *</label>
+                <div class="bullet-input-wrapper">
+                  <textarea id="input-summary" placeholder="Dynamic summary that highlights your key skills, years of experience, and primary accomplishments..."></textarea>
+                  <div class="ai-enhance-bar">
+                    <button type="button" class="ai-polish-btn" id="ai-polish-summary">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 22 22 22"></polygon></svg>
+                      AI Polish Summary
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Skills Section -->
+          <div class="accordion-item">
+            <div class="accordion-header">
+              <div class="accordion-title">
+                <svg class="accordion-icon" viewBox="0 0 24 24" width="20" height="20"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H7c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.04-.42 1.99-1.07 2.25z"/></svg>
+                <span>Skills Category</span>
+              </div>
+              <svg class="accordion-icon" viewBox="0 0 24 24" width="20" height="20"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg>
+            </div>
+            <div class="accordion-content">
+              <div class="form-group">
+                <label for="input-skills-technical">Technical Skills (Comma separated) *</label>
+                <input type="text" id="input-skills-technical" placeholder="e.g. React.js, Node.js, System Architecture, AWS Deployment">
+              </div>
+              <div class="form-group">
+                <label for="input-skills-tools">Tools & Technologies (Comma separated)</label>
+                <input type="text" id="input-skills-tools" placeholder="e.g. Git, Docker, JIRA, Webpack, Figma, VS Code">
+              </div>
+              <div class="form-group">
+                <label for="input-skills-languages">Programming Languages (Comma separated)</label>
+                <input type="text" id="input-skills-languages" placeholder="e.g. JavaScript, TypeScript, Python, SQL, HTML5/CSS3">
+              </div>
+            </div>
+          </div>
+
+          <!-- Professional Experience / Internships -->
+          <div class="accordion-item">
+            <div class="accordion-header">
+              <div class="accordion-title">
+                <svg class="accordion-icon" viewBox="0 0 24 24" width="20" height="20"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"/></svg>
+                <span>Professional Experience</span>
+              </div>
+              <svg class="accordion-icon" viewBox="0 0 24 24" width="20" height="20"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg>
+            </div>
+            <div class="accordion-content">
+              <div class="list-builder" id="experience-list-builder">
+                <!-- Dynamically populated experience blocks -->
+              </div>
+              <button class="btn btn-secondary btn-small btn-add-item" id="btn-add-experience">
+                + Add Experience Record
+              </button>
+            </div>
+          </div>
+
+          <!-- Academic Projects -->
+          <div class="accordion-item">
+            <div class="accordion-header">
+              <div class="accordion-title">
+                <svg class="accordion-icon" viewBox="0 0 24 24" width="20" height="20"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9H9V9h10v2zm-4 4H9v-2h6v2zm4-8H9V5h10v2z"/></svg>
+                <span>Projects</span>
+              </div>
+              <svg class="accordion-icon" viewBox="0 0 24 24" width="20" height="20"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg>
+            </div>
+            <div class="accordion-content">
+              <div class="list-builder" id="projects-list-builder">
+                <!-- Dynamically populated projects blocks -->
+              </div>
+              <button class="btn btn-secondary btn-small btn-add-item" id="btn-add-project">
+                + Add Project Record
+              </button>
+            </div>
+          </div>
+
+          <!-- Education Records -->
+          <div class="accordion-item">
+            <div class="accordion-header">
+              <div class="accordion-title">
+                <svg class="accordion-icon" viewBox="0 0 24 24" width="20" height="20"><path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3L1 9l11 6 9-4.91V17h2V9L12 3z"/></svg>
+                <span>Education details</span>
+              </div>
+              <svg class="accordion-icon" viewBox="0 0 24 24" width="20" height="20"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg>
+            </div>
+            <div class="accordion-content">
+              <div class="list-builder" id="education-list-builder">
+                <!-- Dynamically populated education blocks -->
+              </div>
+              <button class="btn btn-secondary btn-small btn-add-item" id="btn-add-education">
+                + Add Education Record
+              </button>
+            </div>
+          </div>
+
+          <!-- Certifications & Achievements -->
+          <div class="accordion-item">
+            <div class="accordion-header">
+              <div class="accordion-title">
+                <svg class="accordion-icon" viewBox="0 0 24 24" width="20" height="20"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>
+                <span>Certifications & Achievements</span>
+              </div>
+              <svg class="accordion-icon" viewBox="0 0 24 24" width="20" height="20"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg>
+            </div>
+            <div class="accordion-content">
+              <div class="form-group">
+                <label for="input-certifications">Certifications (One per line)</label>
+                <textarea id="input-certifications" placeholder="e.g. AWS Certified Solutions Architect - Associate&#10;Google Analytics Individual Qualification (GAIQ)&#10;Certified ScrumMaster (CSM)"></textarea>
+              </div>
+              <div class="form-group">
+                <label for="input-achievements">Key Achievements (One per line)</label>
+                <textarea id="input-achievements" placeholder="e.g. Awarded 1st place in National Engineering Hackathon out of 150+ teams&#10;Promoted to Team Lead within 6 months of joining for high execution capacity"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- AI Cover Letter Generator -->
+          <div class="accordion-item">
+            <div class="accordion-header">
+              <div class="accordion-title">
+                <svg class="accordion-icon" viewBox="0 0 24 24" width="20" height="20"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                <span>AI Cover Letter Generator</span>
+              </div>
+              <svg class="accordion-icon" viewBox="0 0 24 24" width="20" height="20"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg>
+            </div>
+            <div class="accordion-content">
+              <div class="form-group">
+                <label for="cover-letter-job-desc">Target Job Description (Paste here to align keywords)</label>
+                <textarea id="cover-letter-job-desc" placeholder="Paste the job listing requirements and description here to generate a hyper-targeted cover letter matching your experience..."></textarea>
+              </div>
+              <div class="ai-enhance-bar" style="margin-bottom: 1rem;">
+                <button type="button" class="ai-polish-btn" id="btn-generate-cover-letter">
+                  ✨ Generate AI Cover Letter
+                </button>
+              </div>
+              <div class="form-group" id="cover-letter-result-wrapper" style="display: none;">
+                <label for="cover-letter-content">Your Optimized Cover Letter</label>
+                <textarea id="cover-letter-content" style="min-height: 250px; font-family: monospace; font-size: 0.85rem; line-height: 1.6;"></textarea>
+                <div class="form-grid" style="margin-top: 0.5rem; margin-bottom: 0;">
+                  <button class="btn btn-secondary btn-small" id="btn-save-cover-letter">💾 Save Cover Letter</button>
+                  <button class="btn btn-teal btn-small" id="btn-download-cover-letter">📥 Download Text</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- AI Career Coach Chatbot Interface -->
+        <div class="ai-chatbot">
+          <div class="chat-header">
+            <div class="chat-pulse"></div>
+            <div class="chat-title">AI Career Recruiter Coach</div>
+          </div>
+          <div class="chat-messages" id="chat-messages-container">
+            <div class="message bot">
+              Hello! I am your AI Recruiter Expert. 💼<br><br>
+              Paste your raw experience bullet points, ask me to target a specific job profile, or ask for interview optimization tips! How can I help write your winning resume today?
+            </div>
+          </div>
+          <div class="chat-input-area">
+            <input type="text" class="chat-input" id="chat-input-field" placeholder="Ask to rewrite: 'made website faster'...">
+            <button class="btn btn-primary btn-small" id="btn-chat-send" style="padding: 0.5rem 1rem;">Send</button>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Right Panel: Dynamic Virtual Canvas Preview -->
+      <section class="preview-panel">
+        
+        <!-- Preview controls -->
+        <div class="preview-toolbar">
+          <div style="display: flex; flex-direction: column; gap: 0.15rem;">
+            <span style="font-size: 0.75rem; color: hsl(var(--text-muted)); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">Visual layout</span>
+            <span style="font-size: 0.95rem; font-weight: 700;">Interactive Preview</span>
+          </div>
+          <div class="template-selectors">
+            <button class="template-btn active" data-template="classic">Classic Executive</button>
+            <button class="template-btn" data-template="modern">Modern Tech</button>
+            <button class="template-btn" data-template="minimalist">Minimalist Pro</button>
+            <button class="template-btn" data-template="creative">Creative Design</button>
+            <button class="template-btn" data-template="academic">Academic Scholar</button>
+            <button class="template-btn" data-template="editorial">Elegant Editorial</button>
+            <button class="template-btn" data-template="corporate">Corporate Banker</button>
+          </div>
+        </div>
+
+        <!-- A4 Virtual Page Canvas -->
+        <div class="paper-canvas template-classic" id="resume-canvas">
+          <div class="resume-body" id="resume-rendered-content">
+            <!-- Dynamically populated live resume -->
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Load Scripts -->
+  <script src="ai-engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
